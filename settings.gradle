@@ -4,5 +4,5 @@ pluginManagement {
 dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
-rootProject.name = "PintasanIkon"
+rootProject.name = "Cicon"
 include ':app'
