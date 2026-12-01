@@ -1,3 +1,35 @@
 <resources>
     <string name="app_name">Cicon</string>
+    <string name="widget_label">Ikon 1x1</string>
+    <string name="subtitle">Pilih app, atur ikon &amp; nama, taruh di layar utama.</string>
+    <string name="tab_icons">Ikon</string>
+    <string name="tab_apps">App</string>
+    <string name="tab_gallery">Galeri</string>
+    <string name="pack_label">Icon pack:  %1$s</string>
+    <string name="pack_none">tidak dipakai (ketuk untuk pilih)</string>
+    <string name="search_apps">Cari app…</string>
+    <string name="search_icons">Cari ikon…</string>
+    <string name="choose_pack">Pilih icon pack</string>
+    <string name="no_pack">Tanpa icon pack</string>
+    <string name="no_pack_installed">Belum ada icon pack terpasang di HP ini</string>
+    <string name="name_hint">Nama pintasan</string>
+    <string name="from_pack">Pilih dari icon pack</string>
+    <string name="from_gallery">Pilih dari galeri</string>
+    <string name="make_shortcut">Buat pintasan</string>
+    <string name="make_widget">Buat widget</string>
+    <string name="cancel">Batal</string>
+    <string name="close">Tutup</string>
+    <string name="pick_icon_title">Pilih ikon</string>
+    <string name="choose_image">Pilih gambar</string>
+    <string name="image_failed">Gagal membuka gambar</string>
+    <string name="pick_pack_first">Pilih icon pack dulu di tab App atau Ikon</string>
+    <string name="shortcut_unsupported">Launcher kamu belum mendukung pintasan</string>
+    <string name="shortcut_hint">Konfirmasi penambahan di layar utama. Di MIUI/Oppo/Vivo, aktifkan izin Pintasan layar utama bila gagal.</string>
+    <string name="widget_unsupported">Launcher kamu belum mendukung penambahan widget otomatis. Tambahkan manual: tekan lama layar utama, pilih Widget, lalu Ikon 1x1</string>
+    <string name="icons_need_pack">Belum ada icon pack yang dipilih.\nKetuk di sini untuk memilih.</string>
+    <string name="gallery_hint">Pilih gambar dari galeri, lalu pakai sebagai ikon untuk app apa pun.</string>
+    <string name="gallery_pick">Pilih gambar dari galeri</string>
+    <string name="gallery_use">Pakai untuk app…</string>
+    <string name="choose_app_title">Pilih app</string>
+    <string name="lang_switch_label">EN</string>
 </resources>

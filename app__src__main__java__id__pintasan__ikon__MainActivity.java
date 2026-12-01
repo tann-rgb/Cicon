@@ -1,7 +1,13 @@
 package id.pintasan.ikon;
 
+import android.animation.Animator;
+import android.animation.ObjectAnimator;
+import android.animation.PropertyValuesHolder;
+import android.animation.ValueAnimator;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -9,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.Drawable;
@@ -44,8 +51,8 @@ public class MainActivity extends Activity {
 
     static class AppItem {
         String label, pkg, cls;
-        Drawable icon;          // ikon asli
-        Drawable packIcon;      // ikon dari icon pack (cache)
+        Drawable icon;
+        Drawable packIcon;
         boolean packChecked;
     }
 
@@ -54,31 +61,182 @@ public class MainActivity extends Activity {
     private final List<IconPack> packs = new ArrayList<>();
     private IconPack current;
 
-    private TextView packBtn;
-    private EditText search;
+    private TextView packBtn, langBtn, iconsMsg;
+    private EditText search, iconSearch;
     private AppAdapter adapter;
+    private GridView iconGrid;
+    private BaseAdapter iconAdapter;
+    private final List<String> iconNames = new ArrayList<>();
+
+    private final View[] pages = new View[3];
+    private final View[] tabs = new View[3];
+    private final View[] tabGlow = new View[3];
+    private final ImageView[] tabImg = new ImageView[3];
+    private final TextView[] tabTxt = new TextView[3];
+    private final ObjectAnimator[] pulses = new ObjectAnimator[3];
+    private final List<Animator> aurora = new ArrayList<>();
+    private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
+
+    private ImageView galleryPreview;
+    private Button galleryUse;
+    private Bitmap galleryBitmap;
     private Consumer<Bitmap> galleryCallback;
+
+    /* ---------- Bahasa ---------- */
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        String lang = base.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("lang", null);
+        if (lang != null) {
+            Configuration c = new Configuration(base.getResources().getConfiguration());
+            c.setLocale(new Locale(lang));
+            base = base.createConfigurationContext(c);
+        }
+        super.attachBaseContext(base);
+    }
+
+    /* ---------- Siklus hidup ---------- */
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         setContentView(R.layout.activity_main);
-        packBtn = findViewById(R.id.packBtn);
-        search = findViewById(R.id.search);
-        ListView list = findViewById(R.id.list);
-        adapter = new AppAdapter();
-        list.setAdapter(adapter);
-        list.setOnItemClickListener((p, v, pos, id) -> showEdit(shown.get(pos)));
+        tabIndex = b != null ? b.getInt("tab", 1) : 1;
 
-        search.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
-            public void onTextChanged(CharSequence s, int a, int c, int d) { applyFilter(); }
-            public void afterTextChanged(Editable s) { }
+        packBtn = findViewById(R.id.packBtn);
+        langBtn = findViewById(R.id.langBtn);
+        iconsMsg = findViewById(R.id.iconsMsg);
+        search = findViewById(R.id.search);
+        iconSearch = findViewById(R.id.iconSearch);
+        iconGrid = findViewById(R.id.iconGrid);
+        galleryPreview = findViewById(R.id.galleryPreview);
+        galleryUse = findViewById(R.id.btnGalleryUse);
+
+        // Bahasa
+        langBtn.setText(R.string.lang_switch_label);
+        langBtn.setOnClickListener(v -> {
+            String cur = getResources().getConfiguration().getLocales().get(0).getLanguage();
+            String next = "en".equals(cur) ? "id" : "en";
+            getPrefs().edit().putString("lang", next).apply();
+            recreate();
         });
+
+        // Daftar app
+        ListView list = findViewById(R.id.list);
+        adapter = new AppAdapter(shown);
+        list.setAdapter(adapter);
+        list.setOnItemClickListener((p, v, pos, id) -> showEdit(shown.get(pos), null));
+        search.addTextChangedListener(new SimpleWatcher(this::applyFilter));
         packBtn.setOnClickListener(v -> choosePack());
         updatePackLabel();
 
+        // Halaman ikon
+        iconAdapter = iconGridAdapter(iconNames, 64);
+        iconGrid.setAdapter(iconAdapter);
+        iconGrid.setOnItemClickListener((p, v, pos, id) -> {
+            if (current == null) return;
+            Drawable d = current.drawable(iconNames.get(pos));
+            if (d != null) pickAppThen(IconPack.toBitmap(d, ICON_PX));
+        });
+        iconSearch.addTextChangedListener(new SimpleWatcher(this::refreshIcons));
+        iconsMsg.setOnClickListener(v -> choosePack());
+
+        // Halaman galeri
+        galleryPreview.setColorFilter(getColor(R.color.muted));
+        galleryPreview.setImageResource(R.drawable.ic_tab_gallery);
+        galleryUse.setAlpha(0.5f);
+        findViewById(R.id.btnGalleryPick).setOnClickListener(v -> {
+            galleryCallback = bmp -> {
+                galleryBitmap = bmp;
+                galleryPreview.clearColorFilter();
+                galleryPreview.setImageBitmap(bmp);
+                galleryUse.setAlpha(1f);
+            };
+            openGallery();
+        });
+        galleryUse.setOnClickListener(v -> {
+            if (galleryBitmap != null) pickAppThen(galleryBitmap);
+        });
+
+        // Tab bawah
+        int[] pageIds = {R.id.pageIcons, R.id.pageApps, R.id.pageGallery};
+        int[] tabIds = {R.id.tabIcons, R.id.tabApps, R.id.tabGallery};
+        int[] glowIds = {R.id.glowIcons, R.id.glowApps, R.id.glowGallery};
+        int[] imgIds = {R.id.imgIcons, R.id.imgApps, R.id.imgGallery};
+        int[] txtIds = {R.id.txtIcons, R.id.txtApps, R.id.txtGallery};
+        for (int i = 0; i < 3; i++) {
+            final int idx = i;
+            pages[i] = findViewById(pageIds[i]);
+            tabs[i] = findViewById(tabIds[i]);
+            tabGlow[i] = findViewById(glowIds[i]);
+            tabImg[i] = findViewById(imgIds[i]);
+            tabTxt[i] = findViewById(txtIds[i]);
+            tabs[i].setOnClickListener(v -> selectTab(idx));
+        }
+        selectTab(tabIndex);
+        startAurora();
+
         new Thread(this::loadData).start();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("tab", tabIndex);
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        for (Animator a : aurora) a.cancel();
+        for (ObjectAnimator a : pulses) if (a != null) a.cancel();
+    }
+
+    /* ---------- Efek glow ---------- */
+
+    private void selectTab(int idx) {
+        tabIndex = idx;
+        int accent = getColor(R.color.accent), muted = getColor(R.color.muted);
+        for (int i = 0; i < 3; i++) {
+            boolean on = i == idx;
+            pages[i].setVisibility(on ? View.VISIBLE : View.GONE);
+            tabImg[i].setColorFilter(on ? accent : muted);
+            tabTxt[i].setTextColor(on ? accent : muted);
+            tabGlow[i].setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+            if (pulses[i] != null) { pulses[i].cancel(); pulses[i] = null; }
+            tabGlow[i].setScaleX(1f);
+            tabGlow[i].setScaleY(1f);
+            tabGlow[i].setAlpha(1f);
+            if (on) {
+                ObjectAnimator a = ObjectAnimator.ofPropertyValuesHolder(tabGlow[i],
+                        PropertyValuesHolder.ofFloat("alpha", 0.55f, 1f),
+                        PropertyValuesHolder.ofFloat("scaleX", 0.9f, 1.2f),
+                        PropertyValuesHolder.ofFloat("scaleY", 0.9f, 1.2f));
+                a.setDuration(1500);
+                a.setRepeatCount(ValueAnimator.INFINITE);
+                a.setRepeatMode(ValueAnimator.REVERSE);
+                a.start();
+                pulses[i] = a;
+            }
+        }
+        if (idx == 0) refreshIcons();
+    }
+
+    private void startAurora() {
+        int[] ids = {R.id.aurora1, R.id.aurora2, R.id.aurora3};
+        for (int k = 0; k < ids.length; k++) {
+            View v = findViewById(ids[k]);
+            float dir = k % 2 == 0 ? 1f : -1f;
+            ObjectAnimator ax = ObjectAnimator.ofFloat(v, "translationX", 0f, dp(40) * dir);
+            ObjectAnimator ay = ObjectAnimator.ofFloat(v, "translationY", 0f, dp(30) * -dir);
+            for (ObjectAnimator a : new ObjectAnimator[]{ax, ay}) {
+                a.setDuration(7000 + k * 1500L);
+                a.setRepeatCount(ValueAnimator.INFINITE);
+                a.setRepeatMode(ValueAnimator.REVERSE);
+                a.start();
+                aurora.add(a);
+            }
+        }
     }
 
     /* ---------- Data ---------- */
@@ -120,6 +278,7 @@ public class MainActivity extends Activity {
             for (IconPack p : packs) if (p.pkg.equals(saved)) current = p;
             updatePackLabel();
             applyFilter();
+            refreshIcons();
         });
     }
 
@@ -136,8 +295,24 @@ public class MainActivity extends Activity {
         adapter.notifyDataSetChanged();
     }
 
+    private void refreshIcons() {
+        iconNames.clear();
+        boolean has = current != null;
+        if (has) {
+            String q = iconSearch.getText().toString().trim().toLowerCase(Locale.ROOT);
+            for (String n : current.names()) {
+                if (q.isEmpty() || n.toLowerCase(Locale.ROOT).contains(q)) iconNames.add(n);
+            }
+        }
+        iconsMsg.setVisibility(has ? View.GONE : View.VISIBLE);
+        iconSearch.setVisibility(has ? View.VISIBLE : View.GONE);
+        iconGrid.setVisibility(has ? View.VISIBLE : View.GONE);
+        iconAdapter.notifyDataSetChanged();
+    }
+
     private void updatePackLabel() {
-        packBtn.setText("Icon pack:  " + (current == null ? "tidak dipakai (ketuk untuk pilih)" : current.label));
+        String name = current == null ? getString(R.string.pack_none) : current.label;
+        packBtn.setText(getString(R.string.pack_label, name));
     }
 
     private Drawable iconFor(AppItem it) {
@@ -154,25 +329,62 @@ public class MainActivity extends Activity {
 
     private void choosePack() {
         if (packs.isEmpty()) {
-            Toast.makeText(this, "Belum ada icon pack terpasang di HP ini", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.no_pack_installed, Toast.LENGTH_LONG).show();
             return;
         }
         String[] items = new String[packs.size() + 1];
-        items[0] = "Tanpa icon pack";
+        items[0] = getString(R.string.no_pack);
         for (int i = 0; i < packs.size(); i++) items[i + 1] = packs.get(i).label;
-        new AlertDialog.Builder(this).setTitle("Pilih icon pack")
+        new AlertDialog.Builder(this).setTitle(R.string.choose_pack)
                 .setItems(items, (d, which) -> {
                     current = which == 0 ? null : packs.get(which - 1);
                     getPrefs().edit().putString("pack", current == null ? null : current.pkg).apply();
                     for (AppItem it : all) { it.packChecked = false; it.packIcon = null; }
                     updatePackLabel();
                     adapter.notifyDataSetChanged();
+                    refreshIcons();
                 }).show();
     }
 
-    /* ---------- Dialog edit & buat pintasan ---------- */
+    /* ---------- Pilih app untuk sebuah ikon ---------- */
 
-    private void showEdit(AppItem it) {
+    private void pickAppThen(Bitmap bmp) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        int pad = dp(12);
+        box.setPadding(pad, pad, pad, 0);
+
+        EditText f = new EditText(this);
+        f.setHint(R.string.search_apps);
+        f.setSingleLine(true);
+        box.addView(f, new LinearLayout.LayoutParams(-1, -2));
+
+        ListView lv = new ListView(this);
+        box.addView(lv, new LinearLayout.LayoutParams(-1, dp(380)));
+
+        final List<AppItem> data = new ArrayList<>(all);
+        AppAdapter ad = new AppAdapter(data);
+        lv.setAdapter(ad);
+        f.addTextChangedListener(new SimpleWatcher(() -> {
+            String q = f.getText().toString().trim().toLowerCase(Locale.ROOT);
+            data.clear();
+            for (AppItem it : all) if (q.isEmpty() || it.label.toLowerCase(Locale.ROOT).contains(q)) data.add(it);
+            ad.notifyDataSetChanged();
+        }));
+
+        AlertDialog dlg = new AlertDialog.Builder(this).setTitle(R.string.choose_app_title)
+                .setView(box).setNegativeButton(R.string.cancel, null).create();
+        lv.setOnItemClickListener((p, v, pos, id) -> {
+            AppItem it = data.get(pos);
+            dlg.dismiss();
+            showEdit(it, bmp);
+        });
+        dlg.show();
+    }
+
+    /* ---------- Dialog edit & buat pintasan/widget ---------- */
+
+    private void showEdit(AppItem it, Bitmap preset) {
         View v = getLayoutInflater().inflate(R.layout.dialog_edit, null);
         ImageView preview = v.findViewById(R.id.preview);
         EditText name = v.findViewById(R.id.name);
@@ -180,27 +392,27 @@ public class MainActivity extends Activity {
         Button btnGallery = v.findViewById(R.id.btnGallery);
 
         name.setText(it.label);
-        Bitmap[] chosen = {IconPack.toBitmap(iconFor(it), ICON_PX)};
+        Bitmap[] chosen = {preset != null ? preset : IconPack.toBitmap(iconFor(it), ICON_PX)};
         preview.setImageBitmap(chosen[0]);
 
         Consumer<Bitmap> setIcon = bmp -> { chosen[0] = bmp; preview.setImageBitmap(bmp); };
 
         btnPack.setOnClickListener(x -> {
             if (current == null) {
-                Toast.makeText(this, "Pilih icon pack dulu di halaman utama", Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, R.string.pick_pack_first, Toast.LENGTH_SHORT).show();
             } else {
                 pickFromPack(setIcon);
             }
         });
         btnGallery.setOnClickListener(x -> {
             galleryCallback = setIcon;
-            Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
-            startActivityForResult(Intent.createChooser(i, "Pilih gambar"), REQ_GALLERY);
+            openGallery();
         });
 
         new AlertDialog.Builder(this).setTitle(it.label).setView(v)
-                .setNegativeButton("Batal", null)
-                .setPositiveButton("Buat pintasan", (d, w) -> {
+                .setNegativeButton(R.string.cancel, null)
+                .setNeutralButton(R.string.make_widget, (d, w) -> createWidget(it, chosen[0]))
+                .setPositiveButton(R.string.make_shortcut, (d, w) -> {
                     String n = name.getText().toString().trim();
                     createShortcut(it, n.isEmpty() ? it.label : n, chosen[0]);
                 }).show();
@@ -214,42 +426,28 @@ public class MainActivity extends Activity {
         box.setPadding(pad, pad, pad, 0);
 
         EditText filter = new EditText(this);
-        filter.setHint("Cari ikon…");
+        filter.setHint(R.string.search_icons);
         filter.setSingleLine(true);
         box.addView(filter, new LinearLayout.LayoutParams(-1, -2));
 
         GridView grid = new GridView(this);
         grid.setNumColumns(4);
         grid.setVerticalSpacing(dp(6));
+        grid.setGravity(android.view.Gravity.CENTER);
         box.addView(grid, new LinearLayout.LayoutParams(-1, dp(360)));
 
-        BaseAdapter ga = new BaseAdapter() {
-            public int getCount() { return filtered.size(); }
-            public Object getItem(int i) { return filtered.get(i); }
-            public long getItemId(int i) { return i; }
-            public View getView(int i, View cv, ViewGroup parent) {
-                ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(MainActivity.this);
-                iv.setLayoutParams(new GridView.LayoutParams(dp(64), dp(64)));
-                iv.setPadding(dp(6), dp(6), dp(6), dp(6));
-                iv.setImageDrawable(current.drawable(filtered.get(i)));
-                return iv;
-            }
-        };
+        BaseAdapter ga = iconGridAdapter(filtered, 64);
         grid.setAdapter(ga);
 
-        filter.addTextChangedListener(new TextWatcher() {
-            public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
-            public void onTextChanged(CharSequence s, int a, int c, int d) {
-                String q = s.toString().trim().toLowerCase(Locale.ROOT);
-                filtered.clear();
-                for (String n : current.names()) if (q.isEmpty() || n.toLowerCase(Locale.ROOT).contains(q)) filtered.add(n);
-                ga.notifyDataSetChanged();
-            }
-            public void afterTextChanged(Editable s) { }
-        });
+        filter.addTextChangedListener(new SimpleWatcher(() -> {
+            String q = filter.getText().toString().trim().toLowerCase(Locale.ROOT);
+            filtered.clear();
+            for (String n : current.names()) if (q.isEmpty() || n.toLowerCase(Locale.ROOT).contains(q)) filtered.add(n);
+            ga.notifyDataSetChanged();
+        }));
 
-        AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Pilih ikon").setView(box)
-                .setNegativeButton("Tutup", null).create();
+        AlertDialog dlg = new AlertDialog.Builder(this).setTitle(R.string.pick_icon_title).setView(box)
+                .setNegativeButton(R.string.close, null).create();
         grid.setOnItemClickListener((p, view, pos, id) -> {
             Drawable d = current.drawable(filtered.get(pos));
             if (d != null) cb.accept(IconPack.toBitmap(d, ICON_PX));
@@ -258,25 +456,49 @@ public class MainActivity extends Activity {
         dlg.show();
     }
 
+    private BaseAdapter iconGridAdapter(List<String> list, int sizeDp) {
+        return new BaseAdapter() {
+            public int getCount() { return list.size(); }
+            public Object getItem(int i) { return list.get(i); }
+            public long getItemId(int i) { return i; }
+            public View getView(int i, View cv, ViewGroup parent) {
+                ImageView iv = cv instanceof ImageView ? (ImageView) cv : new ImageView(MainActivity.this);
+                iv.setLayoutParams(new GridView.LayoutParams(dp(sizeDp), dp(sizeDp)));
+                iv.setPadding(dp(6), dp(6), dp(6), dp(6));
+                iv.setImageDrawable(current == null ? null : current.drawable(list.get(i)));
+                return iv;
+            }
+        };
+    }
+
+    /* ---------- Galeri ---------- */
+
+    private void openGallery() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
+        startActivityForResult(Intent.createChooser(i, getString(R.string.choose_image)), REQ_GALLERY);
+    }
+
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
         if (req != REQ_GALLERY || result != RESULT_OK || data == null || data.getData() == null || galleryCallback == null) return;
         try (InputStream in = getContentResolver().openInputStream(data.getData())) {
             Bitmap src = BitmapFactory.decodeStream(in);
-            if (src == null) throw new Exception("decode gagal");
+            if (src == null) throw new Exception("decode");
             int side = Math.min(src.getWidth(), src.getHeight());
             Bitmap sq = Bitmap.createBitmap(src, (src.getWidth() - side) / 2, (src.getHeight() - side) / 2, side, side);
             galleryCallback.accept(Bitmap.createScaledBitmap(sq, ICON_PX, ICON_PX, true));
         } catch (Exception e) {
-            Toast.makeText(this, "Gagal membuka gambar", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, R.string.image_failed, Toast.LENGTH_SHORT).show();
         }
     }
+
+    /* ---------- Pintasan & widget ---------- */
 
     private void createShortcut(AppItem it, String label, Bitmap icon) {
         ShortcutManager sm = getSystemService(ShortcutManager.class);
         if (sm == null || !sm.isRequestPinShortcutSupported()) {
-            Toast.makeText(this, "Launcher kamu belum mendukung pintasan", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, R.string.shortcut_unsupported, Toast.LENGTH_LONG).show();
             return;
         }
         Intent launch = new Intent(Intent.ACTION_MAIN)
@@ -289,20 +511,41 @@ public class MainActivity extends Activity {
                 .setIntent(launch)
                 .build();
         sm.requestPinShortcut(info, null);
-        Toast.makeText(this, "Konfirmasi penambahan di layar utama. Di MIUI/Oppo/Vivo, aktifkan izin \"Pintasan layar utama\" bila gagal.", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, R.string.shortcut_hint, Toast.LENGTH_LONG).show();
+    }
+
+    /** Widget 1x1: tidak ada badge launcher di ikonnya. */
+    private void createWidget(AppItem it, Bitmap icon) {
+        AppWidgetManager awm = AppWidgetManager.getInstance(this);
+        IconWidget.savePending(this, it.pkg, it.cls, icon);
+        if (awm.isRequestPinAppWidgetSupported()) {
+            awm.requestPinAppWidget(new ComponentName(this, IconWidget.class), null, null);
+        } else {
+            Toast.makeText(this, R.string.widget_unsupported, Toast.LENGTH_LONG).show();
+        }
     }
 
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
-    /* ---------- Adapter daftar app ---------- */
+    /* ---------- Util ---------- */
+
+    private static class SimpleWatcher implements TextWatcher {
+        private final Runnable r;
+        SimpleWatcher(Runnable r) { this.r = r; }
+        public void beforeTextChanged(CharSequence s, int a, int c, int d) { }
+        public void onTextChanged(CharSequence s, int a, int c, int d) { r.run(); }
+        public void afterTextChanged(Editable s) { }
+    }
 
     private class AppAdapter extends BaseAdapter {
-        public int getCount() { return shown.size(); }
-        public Object getItem(int i) { return shown.get(i); }
+        private final List<AppItem> data;
+        AppAdapter(List<AppItem> data) { this.data = data; }
+        public int getCount() { return data.size(); }
+        public Object getItem(int i) { return data.get(i); }
         public long getItemId(int i) { return i; }
         public View getView(int i, View cv, ViewGroup parent) {
             if (cv == null) cv = getLayoutInflater().inflate(R.layout.item_app, parent, false);
-            AppItem it = shown.get(i);
+            AppItem it = data.get(i);
             ((ImageView) cv.findViewById(R.id.icon)).setImageDrawable(iconFor(it));
             ((TextView) cv.findViewById(R.id.label)).setText(it.label);
             return cv;

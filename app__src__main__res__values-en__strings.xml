@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">Cicon</string>
+    <string name="widget_label">Icon 1x1</string>
+    <string name="subtitle">Pick an app, set its icon &amp; name, put it on your home screen.</string>
+    <string name="tab_icons">Icons</string>
+    <string name="tab_apps">Apps</string>
+    <string name="tab_gallery">Gallery</string>
+    <string name="pack_label">Icon pack:  %1$s</string>
+    <string name="pack_none">not used (tap to choose)</string>
+    <string name="search_apps">Search apps…</string>
+    <string name="search_icons">Search icons…</string>
+    <string name="choose_pack">Choose icon pack</string>
+    <string name="no_pack">No icon pack</string>
+    <string name="no_pack_installed">No icon pack is installed on this phone</string>
+    <string name="name_hint">Shortcut name</string>
+    <string name="from_pack">Choose from icon pack</string>
+    <string name="from_gallery">Choose from gallery</string>
+    <string name="make_shortcut">Create shortcut</string>
+    <string name="make_widget">Create widget</string>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="pick_icon_title">Choose icon</string>
+    <string name="choose_image">Choose image</string>
+    <string name="image_failed">Could not open the image</string>
+    <string name="pick_pack_first">Choose an icon pack first on the Apps or Icons tab</string>
+    <string name="shortcut_unsupported">Your launcher does not support shortcuts</string>
+    <string name="shortcut_hint">Confirm adding it on your home screen. On MIUI/Oppo/Vivo, enable the Home screen shortcuts permission if it fails.</string>
+    <string name="widget_unsupported">Your launcher cannot add widgets automatically. Add it manually: long-press the home screen, choose Widgets, then Icon 1x1</string>
+    <string name="icons_need_pack">No icon pack selected yet.\nTap here to choose one.</string>
+    <string name="gallery_hint">Pick an image from your gallery, then use it as the icon for any app.</string>
+    <string name="gallery_pick">Choose image from gallery</string>
+    <string name="gallery_use">Use for an app…</string>
+    <string name="choose_app_title">Choose app</string>
+    <string name="lang_switch_label">ID</string>
+</resources>

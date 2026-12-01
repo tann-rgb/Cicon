@@ -9,16 +9,19 @@
     <EditText
         android:id="@+id/name"
         android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="14dp" android:hint="Nama pintasan"
+        android:layout_marginTop="14dp" android:hint="@string/name_hint"
         android:textColor="@color/text" android:textColorHint="@color/muted"
         android:singleLine="true" android:inputType="text" />
     <Button
         android:id="@+id/btnPack"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="10dp" android:text="Pilih dari icon pack"
-        android:textAllCaps="false" />
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginTop="12dp" android:background="@drawable/bg_button_glow"
+        android:text="@string/from_pack" android:textAllCaps="false"
+        android:textColor="@color/on_accent" />
     <Button
         android:id="@+id/btnGallery"
-        android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:text="Pilih dari galeri" android:textAllCaps="false" />
+        android:layout_width="match_parent" android:layout_height="48dp"
+        android:layout_marginTop="8dp" android:background="@drawable/bg_chip"
+        android:text="@string/from_gallery" android:textAllCaps="false"
+        android:textColor="@color/accent" />
 </LinearLayout>

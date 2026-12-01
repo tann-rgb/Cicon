@@ -4,5 +4,7 @@
     <color name="text">#ECEFF4</color>
     <color name="muted">#8A93A6</color>
     <color name="accent">#7C9CFF</color>
+    <color name="accent2">#C58BFF</color>
+    <color name="pink">#FF8AC4</color>
     <color name="on_accent">#0B1020</color>
 </resources>
