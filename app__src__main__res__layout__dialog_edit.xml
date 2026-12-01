@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:gravity="center_horizontal"
+    android:padding="20dp">
+    <ImageView
+        android:id="@+id/preview"
+        android:layout_width="84dp" android:layout_height="84dp" />
+    <EditText
+        android:id="@+id/name"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="14dp" android:hint="Nama pintasan"
+        android:textColor="@color/text" android:textColorHint="@color/muted"
+        android:singleLine="true" android:inputType="text" />
+    <Button
+        android:id="@+id/btnPack"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="10dp" android:text="Pilih dari icon pack"
+        android:textAllCaps="false" />
+    <Button
+        android:id="@+id/btnGallery"
+        android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Pilih dari galeri" android:textAllCaps="false" />
+</LinearLayout>
