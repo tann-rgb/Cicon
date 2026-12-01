@@ -20,10 +20,12 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
+import android.view.Window;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.Button;
@@ -71,6 +73,8 @@ public class MainActivity extends Activity {
     private final View[] pages = new View[3];
     private final View[] tabs = new View[3];
     private final View[] tabGlow = new View[3];
+    private final View[] tabDot = new View[3];
+    private View scrim;
     private final ImageView[] tabImg = new ImageView[3];
     private final TextView[] tabTxt = new TextView[3];
     private final ObjectAnimator[] pulses = new ObjectAnimator[3];
@@ -103,6 +107,8 @@ public class MainActivity extends Activity {
         setContentView(R.layout.activity_main);
         tabIndex = b != null ? b.getInt("tab", 1) : 1;
 
+        scrim = findViewById(R.id.scrim);
+        applyBlur();
         packBtn = findViewById(R.id.packBtn);
         langBtn = findViewById(R.id.langBtn);
         iconsMsg = findViewById(R.id.iconsMsg);
@@ -162,6 +168,7 @@ public class MainActivity extends Activity {
         int[] pageIds = {R.id.pageIcons, R.id.pageApps, R.id.pageGallery};
         int[] tabIds = {R.id.tabIcons, R.id.tabApps, R.id.tabGallery};
         int[] glowIds = {R.id.glowIcons, R.id.glowApps, R.id.glowGallery};
+        int[] dotIds = {R.id.dotIcons, R.id.dotApps, R.id.dotGallery};
         int[] imgIds = {R.id.imgIcons, R.id.imgApps, R.id.imgGallery};
         int[] txtIds = {R.id.txtIcons, R.id.txtApps, R.id.txtGallery};
         for (int i = 0; i < 3; i++) {
@@ -169,6 +176,7 @@ public class MainActivity extends Activity {
             pages[i] = findViewById(pageIds[i]);
             tabs[i] = findViewById(tabIds[i]);
             tabGlow[i] = findViewById(glowIds[i]);
+            tabDot[i] = findViewById(dotIds[i]);
             tabImg[i] = findViewById(imgIds[i]);
             tabTxt[i] = findViewById(txtIds[i]);
             tabs[i].setOnClickListener(v -> selectTab(idx));
@@ -177,6 +185,45 @@ public class MainActivity extends Activity {
         startAurora();
 
         new Thread(this::loadData).start();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyBlur();
+    }
+
+    /* ---------- Blur & kaca ---------- */
+
+    /** Android 12+: latar jendela diburamkan. Kalau blur tidak tersedia, scrim dibuat lebih pekat agar tetap terbaca. */
+    private void applyBlur() {
+        boolean blur = false;
+        if (Build.VERSION.SDK_INT >= 31) {
+            try {
+                blur = getWindowManager().isCrossWindowBlurEnabled();
+                getWindow().setBackgroundBlurRadius(blur ? dp(70) : 0);
+            } catch (Exception ignored) { }
+        }
+        if (scrim != null) scrim.setAlpha(blur ? 0.5f : 0.93f);
+    }
+
+    private void styleDialog(AlertDialog dlg) {
+        Window w = dlg.getWindow();
+        if (w == null) return;
+        w.setBackgroundDrawableResource(R.drawable.bg_glass_dialog);
+        if (Build.VERSION.SDK_INT >= 31) {
+            try { w.setBackgroundBlurRadius(dp(40)); } catch (Exception ignored) { }
+        }
+    }
+
+    private class GlassBuilder extends AlertDialog.Builder {
+        GlassBuilder(Context c) { super(c); }
+        @Override
+        public AlertDialog create() {
+            AlertDialog d = super.create();
+            styleDialog(d);
+            return d;
+        }
     }
 
     @Override
@@ -196,12 +243,13 @@ public class MainActivity extends Activity {
 
     private void selectTab(int idx) {
         tabIndex = idx;
-        int accent = getColor(R.color.accent), muted = getColor(R.color.muted);
+        int onCol = 0xFFFFFFFF, offCol = 0xCCFFFFFF, muted = getColor(R.color.muted);
         for (int i = 0; i < 3; i++) {
             boolean on = i == idx;
             pages[i].setVisibility(on ? View.VISIBLE : View.GONE);
-            tabImg[i].setColorFilter(on ? accent : muted);
-            tabTxt[i].setTextColor(on ? accent : muted);
+            tabImg[i].setColorFilter(on ? onCol : offCol);
+            tabDot[i].setVisibility(on ? View.VISIBLE : View.INVISIBLE);
+            tabTxt[i].setTextColor(on ? onCol : muted);
             tabGlow[i].setVisibility(on ? View.VISIBLE : View.INVISIBLE);
             if (pulses[i] != null) { pulses[i].cancel(); pulses[i] = null; }
             tabGlow[i].setScaleX(1f);
@@ -335,7 +383,7 @@ public class MainActivity extends Activity {
         String[] items = new String[packs.size() + 1];
         items[0] = getString(R.string.no_pack);
         for (int i = 0; i < packs.size(); i++) items[i + 1] = packs.get(i).label;
-        new AlertDialog.Builder(this).setTitle(R.string.choose_pack)
+        new GlassBuilder(this).setTitle(R.string.choose_pack)
                 .setItems(items, (d, which) -> {
                     current = which == 0 ? null : packs.get(which - 1);
                     getPrefs().edit().putString("pack", current == null ? null : current.pkg).apply();
@@ -372,7 +420,7 @@ public class MainActivity extends Activity {
             ad.notifyDataSetChanged();
         }));
 
-        AlertDialog dlg = new AlertDialog.Builder(this).setTitle(R.string.choose_app_title)
+        AlertDialog dlg = new GlassBuilder(this).setTitle(R.string.choose_app_title)
                 .setView(box).setNegativeButton(R.string.cancel, null).create();
         lv.setOnItemClickListener((p, v, pos, id) -> {
             AppItem it = data.get(pos);
@@ -409,7 +457,7 @@ public class MainActivity extends Activity {
             openGallery();
         });
 
-        new AlertDialog.Builder(this).setTitle(it.label).setView(v)
+        new GlassBuilder(this).setTitle(it.label).setView(v)
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.make_widget, (d, w) -> createWidget(it, chosen[0]))
                 .setPositiveButton(R.string.make_shortcut, (d, w) -> {
@@ -446,7 +494,7 @@ public class MainActivity extends Activity {
             ga.notifyDataSetChanged();
         }));
 
-        AlertDialog dlg = new AlertDialog.Builder(this).setTitle(R.string.pick_icon_title).setView(box)
+        AlertDialog dlg = new GlassBuilder(this).setTitle(R.string.pick_icon_title).setView(box)
                 .setNegativeButton(R.string.close, null).create();
         grid.setOnItemClickListener((p, view, pos, id) -> {
             Drawable d = current.drawable(filtered.get(pos));
