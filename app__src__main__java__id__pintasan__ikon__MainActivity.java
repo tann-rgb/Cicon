@@ -26,6 +26,7 @@ import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.View;
 import android.view.Window;
+import android.view.animation.OvershootInterpolator;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
 import android.widget.Button;
@@ -72,12 +73,14 @@ public class MainActivity extends Activity {
 
     private final View[] pages = new View[3];
     private final View[] tabs = new View[3];
-    private final View[] tabGlow = new View[3];
-    private final View[] tabDot = new View[3];
+    private View lens, lensGlow;
+    private float lensX, lensW;
+    private boolean lensPlaced;
+    private ValueAnimator lensAnim;
+    private ObjectAnimator glowPulse;
     private View scrim;
     private final ImageView[] tabImg = new ImageView[3];
     private final TextView[] tabTxt = new TextView[3];
-    private final ObjectAnimator[] pulses = new ObjectAnimator[3];
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
 
@@ -167,20 +170,23 @@ public class MainActivity extends Activity {
         // Tab bawah
         int[] pageIds = {R.id.pageIcons, R.id.pageApps, R.id.pageGallery};
         int[] tabIds = {R.id.tabIcons, R.id.tabApps, R.id.tabGallery};
-        int[] glowIds = {R.id.glowIcons, R.id.glowApps, R.id.glowGallery};
-        int[] dotIds = {R.id.dotIcons, R.id.dotApps, R.id.dotGallery};
         int[] imgIds = {R.id.imgIcons, R.id.imgApps, R.id.imgGallery};
         int[] txtIds = {R.id.txtIcons, R.id.txtApps, R.id.txtGallery};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
             pages[i] = findViewById(pageIds[i]);
             tabs[i] = findViewById(tabIds[i]);
-            tabGlow[i] = findViewById(glowIds[i]);
-            tabDot[i] = findViewById(dotIds[i]);
             tabImg[i] = findViewById(imgIds[i]);
             tabTxt[i] = findViewById(txtIds[i]);
             tabs[i].setOnClickListener(v -> selectTab(idx));
         }
+        lens = findViewById(R.id.lens);
+        lensGlow = findViewById(R.id.lensGlow);
+        glowPulse = ObjectAnimator.ofFloat(lensGlow, "alpha", 0.5f, 1f);
+        glowPulse.setDuration(1600);
+        glowPulse.setRepeatCount(ValueAnimator.INFINITE);
+        glowPulse.setRepeatMode(ValueAnimator.REVERSE);
+        glowPulse.start();
         selectTab(tabIndex);
         startAurora();
 
@@ -236,38 +242,70 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         super.onDestroy();
         for (Animator a : aurora) a.cancel();
-        for (ObjectAnimator a : pulses) if (a != null) a.cancel();
+        if (glowPulse != null) glowPulse.cancel();
+        if (lensAnim != null) lensAnim.cancel();
     }
 
     /* ---------- Efek glow ---------- */
 
     private void selectTab(int idx) {
         tabIndex = idx;
-        int onCol = 0xFFFFFFFF, offCol = 0xCCFFFFFF, muted = getColor(R.color.muted);
+        int onCol = 0xFF4DA3FF, offCol = 0xCCFFFFFF, muted = getColor(R.color.muted);
         for (int i = 0; i < 3; i++) {
             boolean on = i == idx;
             pages[i].setVisibility(on ? View.VISIBLE : View.GONE);
             tabImg[i].setColorFilter(on ? onCol : offCol);
-            tabDot[i].setVisibility(on ? View.VISIBLE : View.INVISIBLE);
             tabTxt[i].setTextColor(on ? onCol : muted);
-            tabGlow[i].setVisibility(on ? View.VISIBLE : View.INVISIBLE);
-            if (pulses[i] != null) { pulses[i].cancel(); pulses[i] = null; }
-            tabGlow[i].setScaleX(1f);
-            tabGlow[i].setScaleY(1f);
-            tabGlow[i].setAlpha(1f);
-            if (on) {
-                ObjectAnimator a = ObjectAnimator.ofPropertyValuesHolder(tabGlow[i],
-                        PropertyValuesHolder.ofFloat("alpha", 0.55f, 1f),
-                        PropertyValuesHolder.ofFloat("scaleX", 0.9f, 1.2f),
-                        PropertyValuesHolder.ofFloat("scaleY", 0.9f, 1.2f));
-                a.setDuration(1500);
-                a.setRepeatCount(ValueAnimator.INFINITE);
-                a.setRepeatMode(ValueAnimator.REVERSE);
-                a.start();
-                pulses[i] = a;
-            }
+            tabImg[i].animate().scaleX(on ? 1.18f : 1f).scaleY(on ? 1.18f : 1f).setDuration(220).start();
         }
+        moveLens(idx);
         if (idx == 0) refreshIcons();
+    }
+
+    /** Pil kaca meluncur ke tab tujuan dan melar seperti cairan di tengah perjalanan. */
+    private void moveLens(int idx) {
+        View t = tabs[idx];
+        if (t.getWidth() == 0) {
+            t.post(() -> moveLens(idx));
+            return;
+        }
+        float inset = dp(6);
+        final float x1 = t.getLeft() + inset, w1 = t.getWidth() - 2 * inset;
+        if (!lensPlaced) {
+            lensPlaced = true;
+            applyLens(x1, w1);
+            return;
+        }
+        if (lensAnim != null) lensAnim.cancel();
+        final float x0 = lensX, w0 = lensW;
+        final OvershootInterpolator ov = new OvershootInterpolator(0.9f);
+        ValueAnimator va = ValueAnimator.ofFloat(0f, 1f);
+        va.setDuration(480);
+        va.addUpdateListener(a -> {
+            float raw = (float) a.getAnimatedValue();
+            float e = ov.getInterpolation(raw);
+            float x = x0 + (x1 - x0) * e;
+            float w = w0 + (w1 - w0) * e;
+            float stretch = (float) Math.sin(Math.PI * raw) * Math.abs(x1 - x0) * 0.35f;
+            if (x1 < x0) x -= stretch;
+            w += stretch;
+            applyLens(x, w);
+        });
+        lensAnim = va;
+        va.start();
+    }
+
+    private void applyLens(float x, float w) {
+        lensX = x;
+        lensW = w;
+        ViewGroup.LayoutParams lp = lens.getLayoutParams();
+        lp.width = Math.max(1, Math.round(w));
+        lens.setLayoutParams(lp);
+        lens.setTranslationX(x);
+        ViewGroup.LayoutParams gp = lensGlow.getLayoutParams();
+        gp.width = Math.max(1, Math.round(w + dp(24)));
+        lensGlow.setLayoutParams(gp);
+        lensGlow.setTranslationX(x - dp(12));
     }
 
     private void startAurora() {

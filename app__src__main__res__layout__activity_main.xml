@@ -143,92 +143,62 @@
             </LinearLayout>
         </FrameLayout>
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent" android:layout_height="74dp"
             android:layout_margin="12dp" android:padding="4dp"
-            android:orientation="horizontal" android:background="@drawable/bg_bar"
-            android:clipChildren="false">
-
-            <FrameLayout android:id="@+id/tabIcons"
-                android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:clipChildren="false"
-                android:clickable="true" android:focusable="true">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                    android:orientation="vertical" android:gravity="center"
-                    android:clipChildren="false">
-                    <FrameLayout android:layout_width="44dp" android:layout_height="44dp"
-                        android:clipChildren="false">
-                        <View android:id="@+id/glowIcons"
-                            android:layout_width="64dp" android:layout_height="64dp"
-                            android:layout_gravity="center" android:background="@drawable/bg_glow_dot"
-                            android:visibility="invisible" />
-                        <View android:id="@+id/dotIcons"
-                            android:layout_width="42dp" android:layout_height="42dp"
-                            android:layout_gravity="center" android:background="@drawable/bg_tab_active"
-                            android:visibility="invisible" />
+            android:background="@drawable/bg_bar" android:clipChildren="false">
+            <View android:id="@+id/lensGlow"
+                android:layout_width="1dp" android:layout_height="match_parent"
+                android:layout_gravity="start" android:background="@drawable/bg_glow_pill" />
+            <View android:id="@+id/lens"
+                android:layout_width="1dp" android:layout_height="match_parent"
+                android:layout_gravity="start" android:background="@drawable/bg_lens" />
+            <LinearLayout
+                android:layout_width="match_parent" android:layout_height="match_parent"
+                android:orientation="horizontal">
+                <FrameLayout android:id="@+id/tabIcons"
+                    android:layout_width="0dp" android:layout_height="match_parent"
+                    android:layout_weight="1" android:clickable="true" android:focusable="true">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:orientation="vertical" android:gravity="center">
                         <ImageView android:id="@+id/imgIcons"
                             android:layout_width="24dp" android:layout_height="24dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_tab_icons" />
-                    </FrameLayout>
-                    <TextView android:id="@+id/txtIcons"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/tab_icons" android:textSize="11sp" android:textStyle="bold" />
-                </LinearLayout>
-            </FrameLayout>
-
-            <FrameLayout android:id="@+id/tabApps"
-                android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:clipChildren="false"
-                android:clickable="true" android:focusable="true">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                    android:orientation="vertical" android:gravity="center"
-                    android:clipChildren="false">
-                    <FrameLayout android:layout_width="44dp" android:layout_height="44dp"
-                        android:clipChildren="false">
-                        <View android:id="@+id/glowApps"
-                            android:layout_width="64dp" android:layout_height="64dp"
-                            android:layout_gravity="center" android:background="@drawable/bg_glow_dot"
-                            android:visibility="invisible" />
-                        <View android:id="@+id/dotApps"
-                            android:layout_width="42dp" android:layout_height="42dp"
-                            android:layout_gravity="center" android:background="@drawable/bg_tab_active"
-                            android:visibility="invisible" />
+                            android:src="@drawable/ic_tab_icons" />
+                        <TextView android:id="@+id/txtIcons"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" android:text="@string/tab_icons"
+                            android:textSize="11sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </FrameLayout>
+                <FrameLayout android:id="@+id/tabApps"
+                    android:layout_width="0dp" android:layout_height="match_parent"
+                    android:layout_weight="1" android:clickable="true" android:focusable="true">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:orientation="vertical" android:gravity="center">
                         <ImageView android:id="@+id/imgApps"
                             android:layout_width="24dp" android:layout_height="24dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_tab_apps" />
-                    </FrameLayout>
-                    <TextView android:id="@+id/txtApps"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/tab_apps" android:textSize="11sp" android:textStyle="bold" />
-                </LinearLayout>
-            </FrameLayout>
-
-            <FrameLayout android:id="@+id/tabGallery"
-                android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:clipChildren="false"
-                android:clickable="true" android:focusable="true">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                    android:orientation="vertical" android:gravity="center"
-                    android:clipChildren="false">
-                    <FrameLayout android:layout_width="44dp" android:layout_height="44dp"
-                        android:clipChildren="false">
-                        <View android:id="@+id/glowGallery"
-                            android:layout_width="64dp" android:layout_height="64dp"
-                            android:layout_gravity="center" android:background="@drawable/bg_glow_dot"
-                            android:visibility="invisible" />
-                        <View android:id="@+id/dotGallery"
-                            android:layout_width="42dp" android:layout_height="42dp"
-                            android:layout_gravity="center" android:background="@drawable/bg_tab_active"
-                            android:visibility="invisible" />
+                            android:src="@drawable/ic_tab_apps" />
+                        <TextView android:id="@+id/txtApps"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" android:text="@string/tab_apps"
+                            android:textSize="11sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </FrameLayout>
+                <FrameLayout android:id="@+id/tabGallery"
+                    android:layout_width="0dp" android:layout_height="match_parent"
+                    android:layout_weight="1" android:clickable="true" android:focusable="true">
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
+                        android:orientation="vertical" android:gravity="center">
                         <ImageView android:id="@+id/imgGallery"
                             android:layout_width="24dp" android:layout_height="24dp"
-                            android:layout_gravity="center" android:src="@drawable/ic_tab_gallery" />
-                    </FrameLayout>
-                    <TextView android:id="@+id/txtGallery"
-                        android:layout_width="wrap_content" android:layout_height="wrap_content"
-                        android:text="@string/tab_gallery" android:textSize="11sp" android:textStyle="bold" />
-                </LinearLayout>
-            </FrameLayout>
-        </LinearLayout>
+                            android:src="@drawable/ic_tab_gallery" />
+                        <TextView android:id="@+id/txtGallery"
+                            android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp" android:text="@string/tab_gallery"
+                            android:textSize="11sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </FrameLayout>
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>
