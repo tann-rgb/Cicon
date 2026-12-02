@@ -10,4 +10,6 @@
     <!-- selubung latar & tint ikon: gelap (hitam) -->
     <color name="scrim">#FF0B0E16</color>
     <color name="icon_tint">#B3FFFFFF</color>
+    <!-- latar ikon app: tetap biru di mode gelap maupun terang -->
+    <color name="ic_launcher_bg">#2E7FBD</color>
 </resources>

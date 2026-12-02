@@ -93,6 +93,16 @@
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:orientation="vertical" android:visibility="gone"
                 android:paddingStart="16dp" android:paddingEnd="16dp">
+                <!-- Acak ikon (dulu di tombol bulat, sekarang tombol itu untuk cari) -->
+                <TextView
+                    android:id="@+id/btnShuffle"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_gravity="end" android:layout_marginBottom="10dp"
+                    android:paddingStart="16dp" android:paddingEnd="16dp"
+                    android:paddingTop="8dp" android:paddingBottom="8dp"
+                    android:background="@drawable/bg_chip" android:text="@string/desc_shuffle"
+                    android:textColor="@color/accent" android:textStyle="bold" android:textSize="13sp"
+                    android:clickable="true" android:focusable="true" />
                 <LinearLayout
                     android:id="@+id/chipsIcons"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -162,46 +172,53 @@
         </FrameLayout>
 
         <!-- Kolom cari tersendiri -->
-        <LinearLayout
-            android:id="@+id/searchBar"
-            android:layout_width="match_parent" android:layout_height="50dp"
-            android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal" android:gravity="center_vertical"
-            android:paddingStart="16dp" android:paddingEnd="6dp"
-            android:background="@drawable/bg_card">
-            <ImageView
-                android:layout_width="20dp" android:layout_height="20dp"
-                android:src="@drawable/ic_search" android:tint="@color/icon_tint" />
-            <EditText
-                android:id="@+id/search"
-                android:layout_width="0dp" android:layout_height="match_parent"
-                android:layout_weight="1" android:layout_marginStart="10dp"
-                android:background="@null" android:hint="@string/search_apps"
-                android:textColorHint="@color/muted" android:textColor="@color/text"
-                android:textSize="15sp" android:singleLine="true"
-                android:inputType="text" android:imeOptions="actionSearch" />
-            <ImageView
-                android:id="@+id/searchClear"
-                android:layout_width="38dp" android:layout_height="38dp"
-                android:padding="10dp" android:src="@drawable/ic_close"
-                android:tint="@color/icon_tint" android:visibility="gone"
-                android:contentDescription="@string/desc_clear"
-                android:clickable="true" android:focusable="true" />
-        </LinearLayout>
-
-        <LinearLayout
+        <!-- Baris bawah: bar tab + tombol bulat di pojok kanan. Saat tombol bulat diketuk,
+             kolom cari (searchBar) melebar dari pojok kanan menutupi baris ini. -->
+        <FrameLayout
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_margin="12dp" android:orientation="horizontal"
-            android:gravity="center_vertical">
-            <id.pintasan.ikon.LiquidBar
-                android:id="@+id/bar"
-                android:layout_width="0dp" android:layout_height="74dp"
-                android:layout_weight="1" />
-            <id.pintasan.ikon.GlassButton
-                android:id="@+id/searchBtn"
-                android:layout_width="74dp" android:layout_height="74dp"
-                android:layout_marginStart="10dp" />
-        </LinearLayout>
+            android:layout_margin="12dp">
+
+            <LinearLayout
+                android:id="@+id/bottomRow"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical">
+                <id.pintasan.ikon.LiquidBar
+                    android:id="@+id/bar"
+                    android:layout_width="0dp" android:layout_height="74dp"
+                    android:layout_weight="1" />
+                <id.pintasan.ikon.GlassButton
+                    android:id="@+id/searchBtn"
+                    android:layout_width="74dp" android:layout_height="74dp"
+                    android:layout_marginStart="10dp" />
+            </LinearLayout>
+
+            <!-- Kolom cari tersendiri (awalnya tersembunyi) -->
+            <LinearLayout
+                android:id="@+id/searchBar"
+                android:layout_width="match_parent" android:layout_height="74dp"
+                android:orientation="horizontal" android:gravity="center_vertical"
+                android:paddingStart="24dp" android:paddingEnd="12dp"
+                android:background="@drawable/bg_bar" android:visibility="gone">
+                <ImageView
+                    android:layout_width="22dp" android:layout_height="22dp"
+                    android:src="@drawable/ic_search" android:tint="@color/icon_tint"
+                    android:importantForAccessibility="no" />
+                <EditText
+                    android:id="@+id/search"
+                    android:layout_width="0dp" android:layout_height="match_parent"
+                    android:layout_weight="1" android:layout_marginStart="12dp"
+                    android:background="@null" android:hint="@string/search_apps"
+                    android:textColorHint="@color/muted" android:textColor="@color/text"
+                    android:textSize="16sp" android:singleLine="true"
+                    android:inputType="text" android:imeOptions="actionSearch" />
+                <ImageView
+                    android:id="@+id/searchClear"
+                    android:layout_width="48dp" android:layout_height="48dp"
+                    android:padding="13dp" android:src="@drawable/ic_close"
+                    android:tint="@color/icon_tint"
+                    android:contentDescription="@string/desc_clear"
+                    android:clickable="true" android:focusable="true" />
+            </LinearLayout>
+        </FrameLayout>
     </LinearLayout>
 </FrameLayout>

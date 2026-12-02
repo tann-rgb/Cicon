@@ -88,6 +88,8 @@ public class MainActivity extends Activity {
     private final View[] pages = new View[3];
     private LiquidBar bar;
     private GlassButton searchBtn;
+    private View bottomRow;          // bar tab + tombol bulat
+    private boolean searchOpen;      // kolom cari di pojok kanan sedang terbuka
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
     private View scrim;
@@ -165,11 +167,13 @@ public class MainActivity extends Activity {
         });
         // Kolom cari tersendiri: dipakai oleh tab Ikon dan tab App
         search.addTextChangedListener(new SimpleWatcher(() -> {
-            searchClear.setVisibility(search.getText().length() > 0 ? View.VISIBLE : View.GONE);
             applyFilter();
             refreshIcons();
         }));
-        searchClear.setOnClickListener(v -> search.setText(""));
+        bottomRow = findViewById(R.id.bottomRow);
+        // tombol X: tutup kolom cari (teks ikut dikosongkan)
+        searchClear.setOnClickListener(v -> collapseSearch(true));
+        findViewById(R.id.btnShuffle).setOnClickListener(v -> shuffleIcon());
         search.setOnEditorActionListener((tv, actionId, ev) -> {
             InputMethodManager imm = getSystemService(InputMethodManager.class);
             if (imm != null) imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
@@ -470,10 +474,10 @@ public class MainActivity extends Activity {
 
     private void onTabSelected(int idx) {
         tabIndex = idx;
-        // kolom cari hanya untuk tab Ikon dan App; teksnya dikosongkan tiap pindah tab
+        // kolom cari ditutup & dikosongkan tiap pindah tab; hint mengikuti tab
+        collapseSearch(false);
         search.setText("");
         search.setHint(idx == 0 ? R.string.search_icons : R.string.search_apps);
-        searchBar.setVisibility(idx == 2 ? View.GONE : View.VISIBLE);
         for (int i = 0; i < pages.length; i++) {
             View p = pages[i];
             p.animate().cancel();
@@ -487,29 +491,80 @@ public class MainActivity extends Activity {
             }
         }
         if (searchBtn != null) {
-            int[] actIcons = {R.drawable.ic_shuffle, R.drawable.ic_search, R.drawable.ic_add};
-            int[] actDesc = {R.string.desc_shuffle, R.string.desc_search, R.string.desc_add_image};
+            int[] actIcons = {R.drawable.ic_search, R.drawable.ic_search, R.drawable.ic_add};
+            int[] actDesc = {R.string.desc_search, R.string.desc_search, R.string.desc_add_image};
             searchBtn.setIcon(actIcons[idx]);
             searchBtn.setContentDescription(getString(actDesc[idx]));
         }
         if (idx == 0) refreshIcons();
     }
 
-    /** Tombol bulat: acak ikon (tab Ikon), cari app (tab App), tambah gambar (tab Galeri). */
+    /** Tombol bulat di pojok kanan: cari (tab Ikon & App, kolom cari melebar), tambah gambar (tab Galeri). */
     private void onSearchPressed() {
         if (tabIndex == 2) {
             pickGalleryImage();
-        } else if (tabIndex == 0) {
-            if (current == null || iconNames.isEmpty()) {
-                Toast.makeText(this, R.string.icons_pick_pack, Toast.LENGTH_SHORT).show();
-                return;
-            }
-            String n = iconNames.get(new Random().nextInt(iconNames.size()));
-            Drawable d = current.drawable(n);
-            if (d != null) pickAppThen(IconPack.toBitmap(d, ICON_PX));
         } else {
-            focusKeyboard(search);
+            expandSearch();
         }
+    }
+
+    /** Acak ikon dari icon pack, lalu pilih app untuk ikon itu (dulu di tombol bulat, kini tombol "Acak" di tab Ikon). */
+    private void shuffleIcon() {
+        if (current == null || iconNames.isEmpty()) {
+            Toast.makeText(this, R.string.icons_pick_pack, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String n = iconNames.get(new Random().nextInt(iconNames.size()));
+        Drawable d = current.drawable(n);
+        if (d != null) pickAppThen(IconPack.toBitmap(d, ICON_PX));
+    }
+
+    /** Kolom cari melebar dari pojok kanan ke kiri, menutupi bar tab. */
+    private void expandSearch() {
+        if (searchOpen) { focusKeyboard(search); return; }
+        searchOpen = true;
+        searchBar.animate().cancel();
+        bottomRow.animate().cancel();
+        searchBar.setAlpha(0f);
+        searchBar.setScaleX(0.25f);
+        searchBar.setVisibility(View.VISIBLE);
+        searchBar.post(() -> {
+            searchBar.setPivotX(searchBar.getWidth());
+            searchBar.setPivotY(searchBar.getHeight() / 2f);
+            searchBar.animate().alpha(1f).scaleX(1f).setDuration(240).start();
+            focusKeyboard(search);
+        });
+        bottomRow.animate().alpha(0f).setDuration(160)
+                .withEndAction(() -> { if (searchOpen) bottomRow.setVisibility(View.INVISIBLE); })
+                .start();
+    }
+
+    /** Tutup kolom cari, kosongkan teksnya, dan kembalikan bar tab. */
+    private void collapseSearch(boolean animate) {
+        if (!searchOpen) return;
+        searchOpen = false;
+        search.setText("");
+        InputMethodManager imm = getSystemService(InputMethodManager.class);
+        if (imm != null) imm.hideSoftInputFromWindow(search.getWindowToken(), 0);
+        search.clearFocus();
+        searchBar.animate().cancel();
+        bottomRow.animate().cancel();
+        bottomRow.setVisibility(View.VISIBLE);
+        if (!animate) {
+            searchBar.setVisibility(View.GONE);
+            bottomRow.setAlpha(1f);
+            return;
+        }
+        bottomRow.animate().alpha(1f).setDuration(200).start();
+        searchBar.animate().alpha(0f).scaleX(0.25f).setDuration(180)
+                .withEndAction(() -> { if (!searchOpen) searchBar.setVisibility(View.GONE); })
+                .start();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (searchOpen) { collapseSearch(true); return; }
+        super.onBackPressed();
     }
 
     /** Hapus latar gambar di halaman galeri; tekan lagi untuk mengembalikan. */
