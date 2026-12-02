@@ -61,20 +61,11 @@
                 android:id="@+id/pageApps"
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp">
-                <TextView
-                    android:id="@+id/packBtn"
+                <LinearLayout
+                    android:id="@+id/chipsApps"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:padding="14dp" android:background="@drawable/bg_card"
-                    android:textColor="@color/text" android:textSize="14sp"
-                    android:clickable="true" android:focusable="true" />
-                <EditText
-                    android:id="@+id/search"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp" android:padding="14dp"
-                    android:background="@drawable/bg_card"
-                    android:hint="@string/search_apps" android:textColorHint="@color/muted"
-                    android:textColor="@color/text" android:textSize="14sp"
-                    android:singleLine="true" android:inputType="text" />
+                    android:orientation="vertical" android:visibility="gone"
+                    android:layout_marginBottom="10dp" />
                 <ListView
                     android:id="@+id/list"
                     android:layout_width="match_parent" android:layout_height="0dp"
@@ -88,21 +79,18 @@
                 android:layout_width="match_parent" android:layout_height="match_parent"
                 android:orientation="vertical" android:visibility="gone"
                 android:paddingStart="16dp" android:paddingEnd="16dp">
+                <LinearLayout
+                    android:id="@+id/chipsIcons"
+                    android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:visibility="gone"
+                    android:layout_marginBottom="10dp" />
                 <TextView
                     android:id="@+id/iconsMsg"
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp" android:padding="24dp"
+                    android:layout_marginTop="12dp" android:padding="24dp"
                     android:background="@drawable/bg_card" android:gravity="center"
-                    android:text="@string/icons_need_pack"
-                    android:textColor="@color/text" android:textSize="15sp"
-                    android:clickable="true" android:focusable="true" />
-                <EditText
-                    android:id="@+id/iconSearch"
-                    android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:padding="14dp" android:background="@drawable/bg_card"
-                    android:hint="@string/search_icons" android:textColorHint="@color/muted"
-                    android:textColor="@color/text" android:textSize="14sp"
-                    android:singleLine="true" android:inputType="text" android:visibility="gone" />
+                    android:text="@string/icons_pick_pack"
+                    android:textColor="@color/text" android:textSize="15sp" />
                 <GridView
                     android:id="@+id/iconGrid"
                     android:layout_width="match_parent" android:layout_height="0dp"
@@ -112,93 +100,94 @@
             </LinearLayout>
 
             <!-- Halaman Galeri -->
-            <LinearLayout
+            <ScrollView
                 android:id="@+id/pageGallery"
                 android:layout_width="match_parent" android:layout_height="match_parent"
-                android:orientation="vertical" android:gravity="center_horizontal"
-                android:visibility="gone"
-                android:paddingStart="16dp" android:paddingEnd="16dp">
-                <ImageView
-                    android:id="@+id/galleryPreview"
-                    android:layout_width="160dp" android:layout_height="160dp"
-                    android:layout_marginTop="32dp" android:padding="24dp"
-                    android:background="@drawable/bg_card" android:scaleType="fitCenter" />
-                <TextView
+                android:visibility="gone" android:fillViewport="true"
+                android:scrollbars="none">
+                <LinearLayout
                     android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp" android:gravity="center"
-                    android:text="@string/gallery_hint"
-                    android:textColor="@color/muted" android:textSize="14sp" />
-                <Button
-                    android:id="@+id/btnGalleryPick"
-                    android:layout_width="match_parent" android:layout_height="52dp"
-                    android:layout_marginTop="20dp" android:background="@drawable/bg_button_glow"
-                    android:text="@string/gallery_pick" android:textAllCaps="false"
-                    android:textColor="@color/on_accent" android:textStyle="bold" />
-                <Button
-                    android:id="@+id/btnGalleryUse"
-                    android:layout_width="match_parent" android:layout_height="52dp"
-                    android:layout_marginTop="10dp" android:background="@drawable/bg_chip"
-                    android:text="@string/gallery_use" android:textAllCaps="false"
-                    android:textColor="@color/accent" android:textStyle="bold" />
-            </LinearLayout>
+                    android:orientation="vertical" android:gravity="center_horizontal"
+                    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingBottom="12dp">
+                    <ImageView
+                        android:id="@+id/galleryPreview"
+                        android:layout_width="150dp" android:layout_height="150dp"
+                        android:layout_marginTop="16dp" android:padding="22dp"
+                        android:background="@drawable/bg_card" android:scaleType="fitCenter" />
+                    <TextView
+                        android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp" android:gravity="center"
+                        android:text="@string/gallery_hint"
+                        android:textColor="@color/muted" android:textSize="13sp" />
+                    <Button
+                        android:id="@+id/btnGalleryPick"
+                        android:layout_width="match_parent" android:layout_height="48dp"
+                        android:layout_marginTop="14dp" android:background="@drawable/bg_button_glow"
+                        android:text="@string/gallery_pick" android:textAllCaps="false"
+                        android:textColor="@color/on_accent" android:textStyle="bold" />
+                    <Button
+                        android:id="@+id/btnGalleryRemoveBg"
+                        android:layout_width="match_parent" android:layout_height="48dp"
+                        android:layout_marginTop="8dp" android:background="@drawable/bg_chip"
+                        android:text="@string/remove_bg" android:textAllCaps="false"
+                        android:textColor="@color/accent" android:textStyle="bold" />
+                    <Button
+                        android:id="@+id/btnGalleryUse"
+                        android:layout_width="match_parent" android:layout_height="48dp"
+                        android:layout_marginTop="8dp" android:background="@drawable/bg_chip"
+                        android:text="@string/gallery_use" android:textAllCaps="false"
+                        android:textColor="@color/accent" android:textStyle="bold" />
+                    <Button
+                        android:id="@+id/btnGalleryWeb"
+                        android:layout_width="match_parent" android:layout_height="48dp"
+                        android:layout_marginTop="8dp" android:background="@drawable/bg_chip"
+                        android:text="@string/gallery_web" android:textAllCaps="false"
+                        android:textColor="@color/accent" android:textStyle="bold" />
+                </LinearLayout>
+            </ScrollView>
         </FrameLayout>
 
-        <FrameLayout
-            android:layout_width="match_parent" android:layout_height="74dp"
-            android:layout_margin="12dp" android:padding="4dp"
-            android:background="@drawable/bg_bar" android:clipChildren="false">
-            <View android:id="@+id/lensGlow"
-                android:layout_width="1dp" android:layout_height="match_parent"
-                android:layout_gravity="start" android:background="@drawable/bg_glow_pill" />
-            <View android:id="@+id/lens"
-                android:layout_width="1dp" android:layout_height="match_parent"
-                android:layout_gravity="start" android:background="@drawable/bg_lens" />
-            <LinearLayout
-                android:layout_width="match_parent" android:layout_height="match_parent"
-                android:orientation="horizontal">
-                <FrameLayout android:id="@+id/tabIcons"
-                    android:layout_width="0dp" android:layout_height="match_parent"
-                    android:layout_weight="1" android:clickable="true" android:focusable="true">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                        android:orientation="vertical" android:gravity="center">
-                        <ImageView android:id="@+id/imgIcons"
-                            android:layout_width="24dp" android:layout_height="24dp"
-                            android:src="@drawable/ic_tab_icons" />
-                        <TextView android:id="@+id/txtIcons"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp" android:text="@string/tab_icons"
-                            android:textSize="11sp" android:textStyle="bold" />
-                    </LinearLayout>
-                </FrameLayout>
-                <FrameLayout android:id="@+id/tabApps"
-                    android:layout_width="0dp" android:layout_height="match_parent"
-                    android:layout_weight="1" android:clickable="true" android:focusable="true">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                        android:orientation="vertical" android:gravity="center">
-                        <ImageView android:id="@+id/imgApps"
-                            android:layout_width="24dp" android:layout_height="24dp"
-                            android:src="@drawable/ic_tab_apps" />
-                        <TextView android:id="@+id/txtApps"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp" android:text="@string/tab_apps"
-                            android:textSize="11sp" android:textStyle="bold" />
-                    </LinearLayout>
-                </FrameLayout>
-                <FrameLayout android:id="@+id/tabGallery"
-                    android:layout_width="0dp" android:layout_height="match_parent"
-                    android:layout_weight="1" android:clickable="true" android:focusable="true">
-                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent"
-                        android:orientation="vertical" android:gravity="center">
-                        <ImageView android:id="@+id/imgGallery"
-                            android:layout_width="24dp" android:layout_height="24dp"
-                            android:src="@drawable/ic_tab_gallery" />
-                        <TextView android:id="@+id/txtGallery"
-                            android:layout_width="wrap_content" android:layout_height="wrap_content"
-                            android:layout_marginTop="3dp" android:text="@string/tab_gallery"
-                            android:textSize="11sp" android:textStyle="bold" />
-                    </LinearLayout>
-                </FrameLayout>
-            </LinearLayout>
-        </FrameLayout>
+        <!-- Kolom cari tersendiri -->
+        <LinearLayout
+            android:id="@+id/searchBar"
+            android:layout_width="match_parent" android:layout_height="50dp"
+            android:layout_marginStart="12dp" android:layout_marginEnd="12dp"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal" android:gravity="center_vertical"
+            android:paddingStart="16dp" android:paddingEnd="6dp"
+            android:background="@drawable/bg_card">
+            <ImageView
+                android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/ic_search" android:tint="#B3FFFFFF" />
+            <EditText
+                android:id="@+id/search"
+                android:layout_width="0dp" android:layout_height="match_parent"
+                android:layout_weight="1" android:layout_marginStart="10dp"
+                android:background="@null" android:hint="@string/search_apps"
+                android:textColorHint="@color/muted" android:textColor="@color/text"
+                android:textSize="15sp" android:singleLine="true"
+                android:inputType="text" android:imeOptions="actionSearch" />
+            <ImageView
+                android:id="@+id/searchClear"
+                android:layout_width="38dp" android:layout_height="38dp"
+                android:padding="10dp" android:src="@drawable/ic_close"
+                android:tint="#B3FFFFFF" android:visibility="gone"
+                android:contentDescription="@string/desc_clear"
+                android:clickable="true" android:focusable="true" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_margin="12dp" android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <id.pintasan.ikon.LiquidBar
+                android:id="@+id/bar"
+                android:layout_width="0dp" android:layout_height="74dp"
+                android:layout_weight="1" />
+            <id.pintasan.ikon.GlassButton
+                android:id="@+id/searchBtn"
+                android:layout_width="74dp" android:layout_height="74dp"
+                android:layout_marginStart="10dp" />
+        </LinearLayout>
     </LinearLayout>
 </FrameLayout>

@@ -32,4 +32,18 @@
     <string name="gallery_use">Pakai untuk app…</string>
     <string name="choose_app_title">Pilih app</string>
     <string name="lang_switch_label">EN</string>
+    <string name="chip_none">Tanpa</string>
+    <string name="icons_pick_pack">Pilih icon pack di atas untuk melihat ikonnya.</string>
+    <string name="dialog_hint">Ketuk ikon untuk memakainya. Kotak pertama = ikon asli, tanda + = dari galeri.</string>
+    <string name="desc_search">Cari</string>
+    <string name="desc_add_image">Pilih gambar dari galeri</string>
+    <string name="remove_bg">Hapus latar</string>
+    <string name="restore_bg">Kembalikan latar</string>
+    <string name="bg_remove_failed">Latar tidak bisa dihapus. Hasil terbaik untuk gambar dengan latar polos.</string>
+    <string name="web_search">Cari di web</string>
+    <string name="web_failed">Browser tidak ditemukan</string>
+    <string name="desc_shuffle">Acak ikon</string>
+    <string name="gallery_web">Cari gambar di browser</string>
+    <string name="web_query_default">ikon png transparan</string>
+    <string name="desc_clear">Hapus teks</string>
 </resources>

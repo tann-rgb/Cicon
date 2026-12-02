@@ -32,4 +32,18 @@
     <string name="gallery_use">Use for an app…</string>
     <string name="choose_app_title">Choose app</string>
     <string name="lang_switch_label">ID</string>
+    <string name="chip_none">None</string>
+    <string name="icons_pick_pack">Choose an icon pack above to see its icons.</string>
+    <string name="dialog_hint">Tap an icon to use it. First tile = original icon, + = from gallery.</string>
+    <string name="desc_search">Search</string>
+    <string name="desc_add_image">Choose image from gallery</string>
+    <string name="remove_bg">Remove background</string>
+    <string name="restore_bg">Restore background</string>
+    <string name="bg_remove_failed">Could not remove the background. Works best on images with a plain background.</string>
+    <string name="web_search">Search web</string>
+    <string name="web_failed">No browser found</string>
+    <string name="desc_shuffle">Random icon</string>
+    <string name="gallery_web">Search images in browser</string>
+    <string name="web_query_default">icon png transparent</string>
+    <string name="desc_clear">Clear text</string>
 </resources>
