@@ -1,0 +1,13 @@
+<resources>
+    <!-- Mode terang (putih). Dipakai saat pengaturan Tema = Terang. -->
+    <color name="bg">#F4F6FA</color>
+    <color name="card">#FFFFFF</color>
+    <color name="text">#14171F</color>
+    <color name="muted">#5B6577</color>
+    <color name="accent">#2F5BFF</color>
+    <color name="accent2">#8A4DFF</color>
+    <color name="pink">#E0489A</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="scrim">#FFF4F6FA</color>
+    <color name="icon_tint">#B3000000</color>
+</resources>

@@ -6,11 +6,16 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:textColorHint">@color/muted</item>
         <item name="android:alertDialogTheme">@style/DialogTheme</item>
     </style>
     <style name="DialogTheme" parent="android:Theme.Material.Dialog.Alert">
         <item name="android:colorBackground">@color/card</item>
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:textColorPrimary">@color/text</item>
+        <item name="android:textColorSecondary">@color/muted</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="android:editTextColor">@color/text</item>
     </style>
 </resources>

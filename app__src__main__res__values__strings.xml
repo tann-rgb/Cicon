@@ -46,4 +46,15 @@
     <string name="gallery_web">Cari gambar di browser</string>
     <string name="web_query_default">ikon png transparan</string>
     <string name="desc_clear">Hapus teks</string>
+    <string name="menu_btn">Tema</string>
+    <string name="menu_title">Tampilan</string>
+    <string name="mode_title">Mode warna</string>
+    <string name="mode_dark">Gelap (hitam)</string>
+    <string name="mode_light">Terang (putih)</string>
+    <string name="bg_title">Latar belakang</string>
+    <string name="bg_pick">Pilih gambar latar</string>
+    <string name="bg_clear">Hapus gambar latar</string>
+    <string name="bg_dim">Selubung warna (biar teks terbaca)</string>
+    <string name="bg_saved">Latar belakang diganti</string>
+    <string name="bg_failed">Gagal memakai gambar itu</string>
 </resources>

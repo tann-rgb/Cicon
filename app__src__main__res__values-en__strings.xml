@@ -46,4 +46,15 @@
     <string name="gallery_web">Search images in browser</string>
     <string name="web_query_default">icon png transparent</string>
     <string name="desc_clear">Clear text</string>
+    <string name="menu_btn">Theme</string>
+    <string name="menu_title">Appearance</string>
+    <string name="mode_title">Color mode</string>
+    <string name="mode_dark">Dark (black)</string>
+    <string name="mode_light">Light (white)</string>
+    <string name="bg_title">Background</string>
+    <string name="bg_pick">Choose background image</string>
+    <string name="bg_clear">Remove background image</string>
+    <string name="bg_dim">Color overlay (keeps text readable)</string>
+    <string name="bg_saved">Background updated</string>
+    <string name="bg_failed">Could not use that image</string>
 </resources>

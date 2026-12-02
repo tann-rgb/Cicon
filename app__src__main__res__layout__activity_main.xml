@@ -2,9 +2,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent" android:layout_height="match_parent">
 
+    <!-- Gambar latar pilihan pengguna (kosong/GONE kalau belum dipilih) -->
+    <ImageView android:id="@+id/bgImage"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:scaleType="centerCrop" android:visibility="gone"
+        android:importantForAccessibility="no" />
+
     <View android:id="@+id/scrim"
         android:layout_width="match_parent" android:layout_height="match_parent"
-        android:background="#FF0B0E16" android:alpha="0.6" />
+        android:background="@color/scrim" android:alpha="0.6" />
 
     <View android:id="@+id/aurora1"
         android:layout_width="360dp" android:layout_height="360dp"
@@ -42,6 +48,14 @@
                     android:layout_marginTop="2dp" android:text="@string/subtitle"
                     android:textColor="@color/muted" android:textSize="13sp" />
             </LinearLayout>
+            <TextView
+                android:id="@+id/themeBtn"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:paddingStart="16dp" android:paddingEnd="16dp"
+                android:paddingTop="8dp" android:paddingBottom="8dp"
+                android:background="@drawable/bg_chip" android:text="@string/menu_btn"
+                android:textColor="@color/accent" android:textStyle="bold" android:textSize="14sp"
+                android:clickable="true" android:focusable="true" />
             <TextView
                 android:id="@+id/langBtn"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
@@ -158,7 +172,7 @@
             android:background="@drawable/bg_card">
             <ImageView
                 android:layout_width="20dp" android:layout_height="20dp"
-                android:src="@drawable/ic_search" android:tint="#B3FFFFFF" />
+                android:src="@drawable/ic_search" android:tint="@color/icon_tint" />
             <EditText
                 android:id="@+id/search"
                 android:layout_width="0dp" android:layout_height="match_parent"
@@ -171,7 +185,7 @@
                 android:id="@+id/searchClear"
                 android:layout_width="38dp" android:layout_height="38dp"
                 android:padding="10dp" android:src="@drawable/ic_close"
-                android:tint="#B3FFFFFF" android:visibility="gone"
+                android:tint="@color/icon_tint" android:visibility="gone"
                 android:contentDescription="@string/desc_clear"
                 android:clickable="true" android:focusable="true" />
         </LinearLayout>

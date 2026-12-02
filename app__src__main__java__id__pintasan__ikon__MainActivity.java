@@ -18,9 +18,11 @@ import android.content.pm.ShortcutManager;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -31,15 +33,20 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -53,6 +60,7 @@ import java.util.function.Consumer;
 public class MainActivity extends Activity {
 
     private static final int REQ_GALLERY = 11;
+    private static final int REQ_BG = 12;
     private static final int ICON_PX = 192;
     private static final String UNSET = "__unset__";
 
@@ -83,6 +91,7 @@ public class MainActivity extends Activity {
     private final List<Animator> aurora = new ArrayList<>();
     private int tabIndex = 1; // 0 = Ikon, 1 = App, 2 = Galeri
     private View scrim;
+    private ImageView bgImage;
 
     private ImageView galleryPreview;
     private View galleryUse;
@@ -93,17 +102,20 @@ public class MainActivity extends Activity {
     private Consumer<Bitmap> galleryCallback;
     private Runnable dialogRefresh;
 
-    /* ---------- Bahasa ---------- */
+    /* ---------- Bahasa & mode warna ---------- */
 
     @Override
     protected void attachBaseContext(Context base) {
-        String lang = base.getSharedPreferences("prefs", Context.MODE_PRIVATE).getString("lang", null);
-        if (lang != null) {
-            Configuration c = new Configuration(base.getResources().getConfiguration());
-            c.setLocale(new Locale(lang));
-            base = base.createConfigurationContext(c);
-        }
-        super.attachBaseContext(base);
+        SharedPreferences sp = base.getSharedPreferences("prefs", Context.MODE_PRIVATE);
+        String lang = sp.getString("lang", null);
+        boolean light = "light".equals(sp.getString("theme", "dark"));
+        Configuration c = new Configuration(base.getResources().getConfiguration());
+        // Mode warna dipaksa sesuai pilihan di menu Tema (bukan mengikuti pengaturan sistem).
+        // Gelap = resource biasa; Terang = resource berkualifier -notnight.
+        c.uiMode = (c.uiMode & ~Configuration.UI_MODE_NIGHT_MASK)
+                | (light ? Configuration.UI_MODE_NIGHT_NO : Configuration.UI_MODE_NIGHT_YES);
+        if (lang != null) c.setLocale(new Locale(lang));
+        super.attachBaseContext(base.createConfigurationContext(c));
     }
 
     /* ---------- Siklus hidup ---------- */
@@ -115,7 +127,9 @@ public class MainActivity extends Activity {
         tabIndex = b != null ? b.getInt("tab", 1) : 1;
 
         scrim = findViewById(R.id.scrim);
-        applyBlur();
+        bgImage = findViewById(R.id.bgImage);
+        applySystemBars();
+        loadBackground(); // sekalian memanggil applyBlur()
         langBtn = findViewById(R.id.langBtn);
         iconsMsg = findViewById(R.id.iconsMsg);
         search = findViewById(R.id.search);
@@ -135,6 +149,9 @@ public class MainActivity extends Activity {
             getPrefs().edit().putString("lang", next).apply();
             recreate();
         });
+
+        // Tombol Tema: mode hitam/putih + gambar latar
+        findViewById(R.id.themeBtn).setOnClickListener(v -> showLookMenu());
 
         // Halaman App: ketuk = edit, tekan lama = pintasan cepat
         ListView list = findViewById(R.id.list);
@@ -228,7 +245,12 @@ public class MainActivity extends Activity {
                 getWindow().setBackgroundBlurRadius(blur ? dp(70) : 0);
             } catch (Exception ignored) { }
         }
-        if (scrim != null) scrim.setAlpha(blur ? 0.5f : 0.93f);
+        if (scrim != null) {
+            float a = blur ? 0.5f : 0.93f;
+            // Kalau ada gambar latar, selubung diatur lewat penggeser di menu Tema.
+            if (hasBg()) a = getPrefs().getInt("bg_dim", 40) / 100f;
+            scrim.setAlpha(a);
+        }
     }
 
     private void styleDialog(AlertDialog dlg) {
@@ -265,6 +287,183 @@ public class MainActivity extends Activity {
                 aurora.add(a);
             }
         }
+    }
+
+    /* ---------- Tema (hitam/putih) & gambar latar ---------- */
+
+    private boolean isLight() {
+        return "light".equals(getPrefs().getString("theme", "dark"));
+    }
+
+    /** Ikon status bar & navigasi: gelap di mode terang, putih di mode gelap. */
+    private void applySystemBars() {
+        View d = getWindow().getDecorView();
+        int flags = d.getSystemUiVisibility();
+        int m = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        d.setSystemUiVisibility(isLight() ? (flags | m) : (flags & ~m));
+    }
+
+    private File bgFile() { return new File(getFilesDir(), "bg.jpg"); }
+
+    private boolean hasBg() { return bgImage != null && bgImage.getVisibility() == View.VISIBLE; }
+
+    /** Muat gambar latar yang tersimpan (kalau ada), lalu sesuaikan selubung. */
+    private void loadBackground() {
+        Bitmap b = null;
+        File f = bgFile();
+        if (f.exists()) {
+            try { b = BitmapFactory.decodeFile(f.getAbsolutePath()); }
+            catch (Exception | OutOfMemoryError ignored) { }
+        }
+        if (bgImage != null) {
+            bgImage.setImageBitmap(b);
+            bgImage.setVisibility(b != null ? View.VISIBLE : View.GONE);
+        }
+        applyBlur();
+    }
+
+    private void pickBackground() {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).setType("image/*");
+        try {
+            startActivityForResult(Intent.createChooser(i, getString(R.string.choose_image)), REQ_BG);
+        } catch (ActivityNotFoundException e) {
+            Toast.makeText(this, R.string.image_failed, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /** Perkecil sesuai layar, putar sesuai EXIF, simpan ke penyimpanan app (tetap ada setelah app ditutup). */
+    private void saveBackground(Uri uri) {
+        final int max = Math.max(getResources().getDisplayMetrics().widthPixels,
+                getResources().getDisplayMetrics().heightPixels);
+        new Thread(() -> {
+            boolean ok = false;
+            try {
+                int rot = 0;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    int orient = new ExifInterface(in).getAttributeInt(
+                            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+                    if (orient == ExifInterface.ORIENTATION_ROTATE_90) rot = 90;
+                    else if (orient == ExifInterface.ORIENTATION_ROTATE_180) rot = 180;
+                    else if (orient == ExifInterface.ORIENTATION_ROTATE_270) rot = 270;
+                } catch (Exception ignored) { }
+
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    BitmapFactory.decodeStream(in, null, o);
+                }
+                int sample = 1;
+                while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= max) sample *= 2;
+                o.inJustDecodeBounds = false;
+                o.inSampleSize = sample;
+                Bitmap bmp;
+                try (InputStream in = getContentResolver().openInputStream(uri)) {
+                    bmp = BitmapFactory.decodeStream(in, null, o);
+                }
+                if (bmp != null) {
+                    if (rot != 0) {
+                        Matrix m = new Matrix();
+                        m.postRotate(rot);
+                        bmp = Bitmap.createBitmap(bmp, 0, 0, bmp.getWidth(), bmp.getHeight(), m, true);
+                    }
+                    File tmp = new File(getFilesDir(), "bg.tmp");
+                    try (FileOutputStream out = new FileOutputStream(tmp)) {
+                        ok = bmp.compress(Bitmap.CompressFormat.JPEG, 90, out);
+                    }
+                    if (ok) ok = tmp.renameTo(bgFile());
+                }
+            } catch (Exception | OutOfMemoryError e) {
+                ok = false;
+            }
+            final boolean res = ok;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (res) {
+                    loadBackground();
+                    Toast.makeText(this, R.string.bg_saved, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, R.string.bg_failed, Toast.LENGTH_SHORT).show();
+                }
+            });
+        }).start();
+    }
+
+    private void clearBackground() {
+        bgFile().delete();
+        loadBackground();
+    }
+
+    /** Ganti mode warna lalu bangun ulang halaman supaya semua resource ikut berganti. */
+    private void chooseMode(String mode, AlertDialog dlg) {
+        if (mode.equals(isLight() ? "light" : "dark")) return;
+        getPrefs().edit().putString("theme", mode).apply();
+        if (dlg != null) dlg.dismiss();
+        recreate();
+    }
+
+    private TextView sectionLabel(int textRes) {
+        TextView t = new TextView(this);
+        t.setText(textRes);
+        t.setTextSize(13);
+        t.setTextColor(getColor(R.color.muted));
+        t.setTypeface(null, Typeface.BOLD);
+        t.setPadding(0, dp(14), 0, dp(8));
+        return t;
+    }
+
+    private Button menuButton(int textRes, boolean primary, View.OnClickListener l) {
+        Button b = new Button(this);
+        b.setText(textRes);
+        b.setAllCaps(false);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setBackgroundResource(primary ? R.drawable.bg_button_glow : R.drawable.bg_chip);
+        b.setTextColor(getColor(primary ? R.color.on_accent : R.color.accent));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(48));
+        lp.setMargins(0, 0, 0, dp(8));
+        b.setLayoutParams(lp);
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    /** Menu Tema: pilih mode hitam/putih, ganti/hapus gambar latar, atur selubung. */
+    private void showLookMenu() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(4), dp(20), dp(8));
+        final AlertDialog[] dlg = new AlertDialog[1];
+
+        box.addView(sectionLabel(R.string.mode_title));
+        LinearLayout modes = new LinearLayout(this);
+        modes.setOrientation(LinearLayout.HORIZONTAL);
+        boolean light = isLight();
+        modes.addView(chip(getString(R.string.mode_dark), !light, v -> chooseMode("dark", dlg[0])));
+        modes.addView(chip(getString(R.string.mode_light), light, v -> chooseMode("light", dlg[0])));
+        box.addView(modes);
+
+        box.addView(sectionLabel(R.string.bg_title));
+        box.addView(menuButton(R.string.bg_pick, true, v -> { dlg[0].dismiss(); pickBackground(); }));
+        if (bgFile().exists()) {
+            box.addView(menuButton(R.string.bg_clear, false, v -> { dlg[0].dismiss(); clearBackground(); }));
+            box.addView(sectionLabel(R.string.bg_dim));
+            SeekBar sb = new SeekBar(this);
+            sb.setMax(85);
+            sb.setProgress(getPrefs().getInt("bg_dim", 40));
+            sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
+                    getPrefs().edit().putInt("bg_dim", p).apply();
+                    applyBlur();
+                }
+                public void onStartTrackingTouch(SeekBar s) { }
+                public void onStopTrackingTouch(SeekBar s) { }
+            });
+            box.addView(sb);
+        }
+
+        ScrollView sv = new ScrollView(this);
+        sv.addView(box);
+        dlg[0] = new GlassBuilder(this).setTitle(R.string.menu_title).setView(sv)
+                .setNegativeButton(R.string.close, null).create();
+        dlg[0].show();
     }
 
     /* ---------- Tab & tombol bulat ---------- */
@@ -683,6 +882,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int result, Intent data) {
         super.onActivityResult(req, result, data);
+        if (req == REQ_BG) {
+            if (result == RESULT_OK && data != null && data.getData() != null) saveBackground(data.getData());
+            return;
+        }
         if (req != REQ_GALLERY || result != RESULT_OK || data == null || data.getData() == null || galleryCallback == null) return;
         try (InputStream in = getContentResolver().openInputStream(data.getData())) {
             Bitmap src = BitmapFactory.decodeStream(in);
